@@ -18,3 +18,9 @@ export interface WeatherData {
     query: string;
   }[];
 }
+
+export interface SearchHistory {
+  id: string;
+  city: string;
+  timestamp: Date;
+}

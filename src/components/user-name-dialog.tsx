@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { useFirebase } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 interface UserNameDialogProps {
   open: boolean;
@@ -20,6 +22,13 @@ interface UserNameDialogProps {
 
 export function UserNameDialog({ open, onOpenChange, onNameSubmit }: UserNameDialogProps) {
   const [name, setName] = useState('');
+  const { auth, user } = useFirebase();
+
+  useEffect(() => {
+    if (open && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [open, user, auth]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +56,9 @@ export function UserNameDialog({ open, onOpenChange, onNameSubmit }: UserNameDia
             />
           </div>
           <DialogFooter>
-            <Button type="submit" className="bg-accent hover:bg-accent/90 text-accent-foreground">Save</Button>
+            <Button type="submit" className="bg-accent hover:bg-accent/90 text-accent-foreground" disabled={!user}>
+              Save
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

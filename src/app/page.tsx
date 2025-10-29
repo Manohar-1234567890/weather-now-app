@@ -5,10 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Wind, Droplets, Thermometer, AlertCircle } from "lucide-react";
+import { Loader2, Wind, Droplets, Thermometer, AlertCircle, History } from "lucide-react";
 import { UserNameDialog } from "@/components/user-name-dialog";
 import { WeatherIcon } from "@/components/weather-icon";
-import type { WeatherData } from "@/types/weather";
+import type { WeatherData, SearchHistory } from "@/types/weather";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function Home() {
   const [name, setName] = useState<string | null>(null);
@@ -17,6 +20,16 @@ export default function Home() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const { firestore, user } = useFirebase();
+
+  const searchesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/searches`);
+  }, [firestore, user]);
+
+  const { data: searchHistory, isLoading: isHistoryLoading } = useCollection<SearchHistory>(searchesQuery);
+
 
   useEffect(() => {
     try {
@@ -42,19 +55,14 @@ export default function Home() {
     setIsNameModalOpen(false);
   };
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!city.trim()) {
-      setError("Please enter a city name.");
-      return;
-    }
-
+  const fetchWeather = async (targetCity: string) => {
+    setCity(targetCity);
     setLoading(true);
     setError(null);
     setWeather(null);
 
     try {
-      const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
+      const response = await fetch(`https://wttr.in/${encodeURIComponent(targetCity)}?format=j1`);
       if (!response.ok) {
         throw new Error("City not found. Please check the spelling and try again.");
       }
@@ -62,6 +70,13 @@ export default function Home() {
       
       if (data.current_condition) {
          setWeather(data);
+         if (user && firestore) {
+           const searchRef = collection(firestore, `users/${user.uid}/searches`);
+           addDocumentNonBlocking(searchRef, {
+             city: targetCity,
+             timestamp: new Date(),
+           });
+         }
       } else {
         throw new Error("Could not retrieve weather data for this location.");
       }
@@ -71,6 +86,15 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  }
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!city.trim()) {
+      setError("Please enter a city name.");
+      return;
+    }
+    fetchWeather(city);
   };
   
   const currentCondition = weather?.current_condition[0];
@@ -161,6 +185,32 @@ export default function Home() {
                 </Card>
               )}
             </div>
+
+            {user && searchHistory && searchHistory.length > 0 && (
+              <Card className="bg-card/70 backdrop-blur-sm border-white/20 shadow-lg">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <History className="w-6 h-6" />
+                    Recent Searches
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2">
+                    {searchHistory.slice(0, 5).map((search) => (
+                      <li key={search.id}>
+                        <Button
+                          variant="link"
+                          className="p-0 h-auto text-base text-foreground/80 hover:text-accent"
+                          onClick={() => fetchWeather(search.city)}
+                        >
+                          {search.city}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </main>
       </div>
