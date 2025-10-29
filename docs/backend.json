@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Weather Now application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's name."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "City": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "City",
+      "type": "object",
+      "description": "Represents a city for which weather data is tracked.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the city."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the city."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The latitude of the city."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The longitude of the city."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "latitude",
+        "longitude"
+      ]
+    },
+    "WeatherCondition": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WeatherCondition",
+      "type": "object",
+      "description": "Represents a snapshot of the weather conditions for a specific city at a specific time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the weather condition record."
+        },
+        "cityId": {
+          "type": "string",
+          "description": "Reference to the City. (Relationship: City 1:N WeatherCondition)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the weather conditions were recorded.",
+          "format": "date-time"
+        },
+        "temperature": {
+          "type": "number",
+          "description": "The temperature in Celsius."
+        },
+        "humidity": {
+          "type": "number",
+          "description": "The humidity percentage."
+        },
+        "windSpeed": {
+          "type": "number",
+          "description": "The wind speed in km/h."
+        },
+        "description": {
+          "type": "string",
+          "description": "A text description of the weather conditions."
+        }
+      },
+      "required": [
+        "id",
+        "cityId",
+        "timestamp",
+        "temperature",
+        "humidity",
+        "windSpeed",
+        "description"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/cities/{cityId}",
+        "definition": {
+          "entityName": "City",
+          "schema": {
+            "$ref": "#/backend/entities/City"
+          },
+          "description": "Stores city data, indexed by cityId.",
+          "params": [
+            {
+              "name": "cityId",
+              "description": "Unique identifier for the city."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/weather_conditions/{weatherConditionId}",
+        "definition": {
+          "entityName": "WeatherCondition",
+          "schema": {
+            "$ref": "#/backend/entities/WeatherCondition"
+          },
+          "description": "Stores weather condition data, indexed by weatherConditionId.",
+          "params": [
+            {
+              "name": "weatherConditionId",
+              "description": "Unique identifier for the weather condition record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Given the requirement to use public APIs without authentication, the Firestore structure is simplified to primarily store city data for consistent access and potentially cache weather data fetched from the external API. Since user data is transient (name entered in the UI), it is not stored in Firestore. The focus is on optimizing the storage and retrieval of city and weather condition data. Since authentication is not a factor, denormalization for authorization independence isn't required in this case.\n\nThe `/cities` collection stores city information. The `/weather_conditions` collection stores the weather data that can be collected from weather APIs. There will be no user specific information stored in the firestore database because the user is using public apis that doesn't require authentication or registration."
+  }
+}

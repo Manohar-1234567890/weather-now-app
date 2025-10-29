@@ -1,0 +1,50 @@
+/**
+ * @fileoverview Firestore Security Rules for Weather Now application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes open access to city and weather data, given the application's
+ * reliance on public APIs and the absence of user authentication.
+ * All data is publicly readable, and write operations are disallowed to prevent unauthorized modifications.
+ *
+ * Data Structure:
+ * - /cities/{cityId}: Stores information about cities.
+ * - /weather_conditions/{weatherConditionId}: Stores weather condition data.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: Both `cities` and `weather_conditions` collections are publicly readable.
+ * - No Write Access: All write operations (create, update, delete) are explicitly denied
+ *   to prevent unauthorized data manipulation since there is no authentication.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows anyone to read city data but restricts write operations.
+     * @path /cities/{cityId}
+     * @allow (get, list) Anyone can read city data.
+     * @deny (create, update, delete) No one can create, update, or delete city data.
+     * @principle Allows public reads but restricts all writes since there is no authentication or user roles.
+     */
+    match /cities/{cityId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Allows anyone to read weather condition data but restricts write operations.
+     * @path /weather_conditions/{weatherConditionId}
+     * @allow (get, list) Anyone can read weather condition data.
+     * @deny (create, update, delete) No one can create, update, or delete weather condition data.
+     * @principle Allows public reads but restricts all writes since there is no authentication or user roles.
+     */
+    match /weather_conditions/{weatherConditionId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
