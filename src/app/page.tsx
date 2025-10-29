@@ -10,7 +10,7 @@ import { UserNameDialog } from "@/components/user-name-dialog";
 import { WeatherIcon } from "@/components/weather-icon";
 import type { WeatherData, SearchHistory } from "@/types/weather";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function Home() {
@@ -25,7 +25,11 @@ export default function Home() {
 
   const searchesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/searches`);
+    return query(
+      collection(firestore, `users/${user.uid}/searches`),
+      orderBy('timestamp', 'desc'),
+      limit(5)
+    );
   }, [firestore, user]);
 
   const { data: searchHistory, isLoading: isHistoryLoading } = useCollection<SearchHistory>(searchesQuery);
@@ -36,14 +40,29 @@ export default function Home() {
       const storedName = localStorage.getItem("weather_now_username");
       if (storedName) {
         setName(storedName);
-      } else {
+      } else if (!user) { // Only open modal if user isn't already being determined
         setIsNameModalOpen(true);
       }
     } catch (e) {
       // localStorage is not available
-      setIsNameModalOpen(true);
+      if (!user) {
+        setIsNameModalOpen(true);
+      }
     }
-  }, []);
+  }, [user]);
+
+  useEffect(() => {
+    if (user && !name) {
+       const storedName = localStorage.getItem("weather_now_username");
+       if (storedName) {
+           setName(storedName);
+           setIsNameModalOpen(false);
+       } else {
+           setIsNameModalOpen(true);
+       }
+    }
+  }, [user, name]);
+
 
   const handleNameSubmit = (submittedName: string) => {
     setName(submittedName);
@@ -196,7 +215,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2">
-                    {searchHistory.slice(0, 5).map((search) => (
+                    {searchHistory.map((search) => (
                       <li key={search.id}>
                         <Button
                           variant="link"

@@ -22,13 +22,15 @@ interface UserNameDialogProps {
 
 export function UserNameDialog({ open, onOpenChange, onNameSubmit }: UserNameDialogProps) {
   const [name, setName] = useState('');
-  const { auth, user } = useFirebase();
+  const { auth, user, isUserLoading } = useFirebase();
 
   useEffect(() => {
-    if (open && !user) {
-      initiateAnonymousSignIn(auth);
+    if (open && !user && !isUserLoading) {
+      if (auth) {
+        initiateAnonymousSignIn(auth);
+      }
     }
-  }, [open, user, auth]);
+  }, [open, user, isUserLoading, auth]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +58,7 @@ export function UserNameDialog({ open, onOpenChange, onNameSubmit }: UserNameDia
             />
           </div>
           <DialogFooter>
-            <Button type="submit" className="bg-accent hover:bg-accent/90 text-accent-foreground" disabled={!user}>
+            <Button type="submit" className="bg-accent hover:bg-accent/90 text-accent-foreground" disabled={isUserLoading || !user}>
               Save
             </Button>
           </DialogFooter>
